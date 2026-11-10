@@ -107,7 +107,7 @@ class MainWindow(QMainWindow):
         self.form_container = None
         self.form_layout = None
         self.inputs = []
-        self.form_index = self.main_layout.count()   # = 2
+        self.form_index = self.main_layout.count()
 
         self._create_form_container()
 

@@ -1,0 +1,4 @@
+﻿batch_id,payment_id,order_id,event_time,operation_type,amount,currency,provider_status
+B-20260307-04,PAY-304,ORD-1018,2026-03-07T08:34:41+03:00,payment,4200.00,USD,success
+B-20260307-04,PAY-306,ORD-1020,2026-03-07T08:52:10+03:00,payment,1499.90,RUB,success
+B-20260307-04,PAY-306,ORD-1020,2026-03-07T08:52:10+03:00,payment,1499.90,RUB,success

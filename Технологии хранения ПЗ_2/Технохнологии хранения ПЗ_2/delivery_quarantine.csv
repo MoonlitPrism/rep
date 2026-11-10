@@ -1,0 +1,4 @@
+﻿batch_id,event_id,courier_id,order_id,event_time,latitude,longitude,status,source
+B-20260307-02,DL-014,K-03,ORD-9998,2026-03-07T10:40:00+03:00,55.7300,37.5900,assigned,dispatcher
+B-20260307-02,DL-015,K-03,ORD-1018,2026-03-07T11:02:00+03:00,91.1000,37.5900,picked_up,mobile_app
+B-20260307-02,DL-017,K-04,ORD-1016,2026-03-07T11:32:00+03:00,55.7480,37.6070,ДОСТАВЛЕН,mobile_app

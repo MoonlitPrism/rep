@@ -1,0 +1,14 @@
+﻿batch_id,source,record_id,rule_id,severity,field,source_value,message
+B-20260307-01,orders,UNKNOWN,ORD-REQ-01,error,order_id,,Пустой order_id
+B-20260307-01,orders,ORD-1020,ORD-DUP-02,error,order_id,ORD-1020,Дубликат order_id
+B-20260307-01,orders,ORD-1018,ORD-VAL-03,error,status,PROCESSING,Неверный статус заказа
+B-20260307-01,orders,ORD-1019,ORD-VAL-04,error,amount,-799.00,Отрицательная сумма заказа
+B-20260307-01,orders,ORD-1017,ORD-TIM-05,warning,created_at,2026-03-07 08:30:00,Нет часового пояса
+B-20260307-02,delivery,DL-015,DEL-GEO-07,error,latitude,91.1000,Широта вне диапазона
+B-20260307-02,delivery,DL-017,DEL-EXC-08,error,status,ДОСТАВЛЕН,Статус вне справочника
+B-20260307-03,web_events,EV-012,WEB-DUP-09,error,event_id,EV-012,Дубликат event_id
+B-20260307-03,web_events,EV-013,WEB-TIM-10,error,timestamp,2026-03-07,Невалидная дата
+B-20260307-04,payments,PAY-304,PAY-CUR-12,error,currency,USD,Неверная валюта
+B-20260307-04,payments,PAY-306,PAY-DUP-13,error,payment_id,PAY-306,Дубликат платежа
+B-20260307-04,payments,PAY-308,PAY-TIM-14,warning,event_time,2026-03-07T09:11:30,Нет часового пояса
+B-20260307-02,delivery,DL-014,INT-REF-12,error,order_id,ORD-9998,Ссылка на несуществующий заказ

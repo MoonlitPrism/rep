@@ -1,0 +1,5 @@
+﻿source,total_records,accepted_records,quarantine_records
+orders,9,5,4
+delivery,8,5,3
+web_events,8,5,3
+payments,9,6,3

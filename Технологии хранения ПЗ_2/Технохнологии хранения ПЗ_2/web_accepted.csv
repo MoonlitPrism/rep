@@ -1,0 +1,6 @@
+﻿batch_id,event_id,session_id,user_id,timestamp,event_type,page,product_id,quantity,order_id,amount,currency
+B-20260307-03,EV-009,S-009,C-014,2026-03-07T08:14:10+03:00,page_view,/catalog,,,,,
+B-20260307-03,EV-010,S-009,C-014,2026-03-07T08:14:45+03:00,view_product,,P-014,,,,
+B-20260307-03,EV-011,S-009,C-014,2026-03-07T08:15:02+03:00,add_to_cart,,P-014,1.0,,,
+B-20260307-03,EV-014,S-011,C-011,2026-03-07T08:39:50+03:00,PURCHASE,,,,ORD-1019,"799,00",RUB
+B-20260307-03,EV-015,S-012,C-099,2026-03-07T09:20:00+03:00,view_product,,P-088,,,,

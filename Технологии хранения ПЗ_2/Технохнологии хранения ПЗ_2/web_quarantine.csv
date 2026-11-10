@@ -1,0 +1,4 @@
+﻿batch_id,event_id,session_id,user_id,timestamp,event_type,page,product_id,quantity,order_id,amount,currency
+B-20260307-03,EV-012,S-009,C-014,2026-03-07T08:15:20+03:00,purchase,,,,ORD-1015,1890.0,RUB
+B-20260307-03,EV-012,S-009,C-014,2026-03-07T08:15:20+03:00,purchase,,,,ORD-1015,1890.0,RUB
+B-20260307-03,EV-013,S-010,,2026-03-07,page_view,/promo,,,,,

@@ -1,0 +1,6 @@
+﻿batch_id,order_id,client_id,created_at,amount,status,channel
+B-20260307-01,ORD-1015,C-014,2026-03-07T08:15:21+03:00,1890.00,processing,web
+B-20260307-01,ORD-1016,,2026-03-07T08:22:11+03:00,950.00,processing,mobile
+B-20260307-01,ORD-1017,C-009,2026-03-07 08:30:00,2350.00,processing,web
+B-20260307-01,,C-014,2026-03-07T09:02:00+03:00,3290.00,processing,web
+B-20260307-01,ORD-1022,C-014,2026-03-07T09:10:03+03:00,"1690,50",processing,desktop
