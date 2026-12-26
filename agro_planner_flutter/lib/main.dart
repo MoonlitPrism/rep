@@ -175,7 +175,7 @@ class _ProfilePickerState extends State<ProfilePicker> {
               const Text('Кому передать данные?'),
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
-                value: replacementId,
+                initialValue: replacementId,
                 isExpanded: true,
                 items: replacements
                     .map(
@@ -278,15 +278,17 @@ class _ProfilePickerState extends State<ProfilePicker> {
                   ]));
       c.dispose();
       if (ok != true) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context)
               .showSnackBar(const SnackBar(content: Text('Неверный пароль')));
+        }
         return;
       }
     }
-    if (mounted)
+    if (mounted) {
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => Shell(profile: profile)));
+    }
   }
 
   @override
@@ -561,8 +563,9 @@ class Projects extends StatelessWidget {
     return FutureBuilder<List<Map<String, Object?>>>(
       future: DB.i.list('projects', order: 'id DESC'),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
+        }
         final projects = snapshot.data!;
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -778,22 +781,26 @@ class _TasksState extends State<Tasks> {
             child: FutureBuilder(
                 future: visibleTasks(widget.profile),
                 builder: (context, s) {
-                  if (!s.hasData)
+                  if (!s.hasData) {
                     return const Center(child: CircularProgressIndicator());
+                  }
                   var list = s.data!;
-                  if (filter == 'Выполненные')
+                  if (filter == 'Выполненные') {
                     list =
                         list.where((t) => t['status'] == 'Завершена').toList();
-                  if (filter == 'Невыполненные')
+                  }
+                  if (filter == 'Невыполненные') {
                     list =
                         list.where((t) => t['status'] != 'Завершена').toList();
-                  if (query.isNotEmpty)
+                  }
+                  if (query.isNotEmpty) {
                     list = list
                         .where((t) => '${t['title']} ${t['place']}'
                             .toLowerCase()
                             .contains(query.toLowerCase()))
                         .toList();
-                  if (grouping == 'Без группировки')
+                  }
+                  if (grouping == 'Без группировки') {
                     return ListView(
                         children: list
                             .map((t) => TaskCard(
@@ -801,6 +808,7 @@ class _TasksState extends State<Tasks> {
                                 profile: widget.profile,
                                 onChanged: widget.onChanged))
                             .toList());
+                  }
                   final groups = <String, List<Map<String, Object?>>>{};
                   for (final t in list) {
                     final key = grouping == 'По статусу'
@@ -894,12 +902,13 @@ class _TaskDetailState extends State<TaskDetail> {
         if (owner)
           PopupMenuButton<String>(
               onSelected: (v) async {
-                if (v == 'edit')
+                if (v == 'edit') {
                   await taskEditor(context,
                       profile: widget.profile,
                       projectId: widget.task['project_id'] as int,
                       task: widget.task,
                       onSaved: widget.onChanged);
+                }
                 if (v == 'delete') {
                   await DB.i.update('tasks', widget.task['id'] as int,
                       {'deleted_at': DateTime.now().toIso8601String()});
@@ -1090,8 +1099,9 @@ class _CalendarPageState extends State<CalendarPage> {
     return FutureBuilder<List<Map<String, Object?>>>(
       future: visibleTasks(widget.profile),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
+        }
         final tasks = snapshot.data!;
         final dayTasks = tasks
             .where((task) =>
@@ -1499,9 +1509,10 @@ Future<void> taskEditor(BuildContext context,
                               final t = await showTimePicker(
                                   context: ctx,
                                   initialTime: TimeOfDay.fromDateTime(due));
-                              if (t != null)
+                              if (t != null) {
                                 setD(() => due = DateTime(
                                     d.year, d.month, d.day, t.hour, t.minute));
+                              }
                             })
                       ]))),
                   actions: [
