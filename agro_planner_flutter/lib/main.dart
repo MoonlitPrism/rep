@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:table_calendar/table_calendar.dart';
 
@@ -23,6 +22,9 @@ int daysTo(String raw) {
       .difference(DateTime(n.year, n.month, n.day))
       .inDays;
 }
+
+bool get isAndroid =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -114,21 +116,71 @@ class AgroApp extends StatelessWidget {
   const AgroApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-      title: 'AgroPlanner',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
+        title: 'AgroPlanner',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(seedColor: green),
           scaffoldBackgroundColor: const Color(0xFFF3F6F2),
           appBarTheme: const AppBarTheme(
-              backgroundColor: Color(0xFFF3F6F2), foregroundColor: green),
+            backgroundColor: Color(0xFFF3F6F2),
+            foregroundColor: green,
+          ),
           inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none))),
-      home: const ProfilePicker());
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE0E7E2), width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE0E7E2), width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: green, width: 1.5),
+            ),
+          ),
+        ),
+        home: const ProfilePicker(),
+      );
+}
+
+Widget _fieldLabel(String text) => Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Colors.grey.shade700,
+        ),
+      ),
+    );
+
+// Освобождает контроллеры, когда диалог полностью убран с экрана.
+class DisposeWith extends StatefulWidget {
+  final List<ChangeNotifier> items;
+  final Widget child;
+  const DisposeWith({super.key, required this.items, required this.child});
+  @override
+  State<DisposeWith> createState() => _DisposeWithState();
+}
+
+class _DisposeWithState extends State<DisposeWith> {
+  @override
+  void dispose() {
+    for (final item in widget.items) {
+      item.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class ProfilePicker extends StatefulWidget {
@@ -172,8 +224,7 @@ class _ProfilePickerState extends State<ProfilePicker> {
                 'Комментарии сохранятся.',
               ),
               const SizedBox(height: 16),
-              const Text('Кому передать данные?'),
-              const SizedBox(height: 8),
+              _fieldLabel('Кому передать данные?'),
               DropdownButtonFormField<int>(
                 initialValue: replacementId,
                 isExpanded: true,
@@ -181,7 +232,10 @@ class _ProfilePickerState extends State<ProfilePicker> {
                     .map(
                       (item) => DropdownMenuItem<int>(
                         value: item['id'] as int,
-                        child: Text('${item['name']} — ${item['role']}'),
+                        child: Text(
+                          '${item['name']} — ${item['role']}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     )
                     .toList(),
@@ -261,12 +315,14 @@ class _ProfilePickerState extends State<ProfilePicker> {
       final c = TextEditingController();
       final ok = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => DisposeWith(
+              items: [c],
+              child: AlertDialog(
                   title: Text('Профиль ${profile['name']}'),
                   content: TextField(
                       controller: c,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Пароль')),
+                      decoration: const InputDecoration(hintText: 'Пароль')),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
@@ -275,8 +331,7 @@ class _ProfilePickerState extends State<ProfilePicker> {
                         onPressed: () =>
                             Navigator.pop(ctx, hashPass(c.text) == hash),
                         child: const Text('Войти'))
-                  ]));
-      c.dispose();
+                  ])));
       if (ok != true) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -378,7 +433,8 @@ class _ShellState extends State<Shell> {
     final pages = [
       Overview(profile: p, key: ValueKey('o$version')),
       Projects(profile: p, onChanged: reload, key: ValueKey('p$version')),
-      Tasks(profile: p, onChanged: reload, key: ValueKey('t$version')),
+      // Постоянный ключ: вкладка не пересоздаётся после изменений.
+      Tasks(profile: p, onChanged: reload, key: const ValueKey('tasks')),
       CalendarPage(profile: p, key: ValueKey('c$version')),
       Trash(profile: p, onChanged: reload, key: ValueKey('r$version')),
       Alerts(profile: p, key: ValueKey('a$version')),
@@ -691,7 +747,9 @@ class ProjectTree extends StatelessWidget {
         if (!s.hasData) return const Center(child: CircularProgressIndicator());
         final list =
             s.data!.where((t) => t['project_id'] == projectId).toList();
-        final roots = list.where((t) => t['parent_id'] == null).toList();
+        final ids = list.map((t) => t['id']).toSet();
+        final roots =
+            list.where((t) => !ids.contains(t['parent_id'])).toList();
         if (roots.isEmpty) return const Center(child: Text('Задач нет'));
         return ListView(
             padding: const EdgeInsets.all(10),
@@ -744,72 +802,161 @@ class Tasks extends StatefulWidget {
 
 class _TasksState extends State<Tasks> {
   String grouping = 'По сроку', filter = 'Все', query = '';
+  late Future<List<List<Map<String, Object?>>>> _dataFuture;
+
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: TextField(
-                decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search), hintText: 'Поиск задач'),
-                onChanged: (v) => setState(() => query = v))),
-        Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(children: [
-              Expanded(
-                  child: DropdownButtonFormField(
-                      initialValue: filter,
-                      decoration: const InputDecoration(labelText: 'Фильтр'),
-                      items: ['Все', 'Выполненные', 'Невыполненные']
-                          .map(
-                              (x) => DropdownMenuItem(value: x, child: Text(x)))
-                          .toList(),
-                      onChanged: (v) => setState(() => filter = v ?? 'Все'))),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: DropdownButtonFormField(
-                      initialValue: grouping,
-                      decoration:
-                          const InputDecoration(labelText: 'Группировка'),
-                      items: ['Без группировки', 'По статусу', 'По сроку']
-                          .map(
-                              (x) => DropdownMenuItem(value: x, child: Text(x)))
-                          .toList(),
-                      onChanged: (v) =>
-                          setState(() => grouping = v ?? 'Без группировки')))
-            ])),
-        Expanded(
-            child: FutureBuilder(
-                future: visibleTasks(widget.profile),
-                builder: (context, s) {
-                  if (!s.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  var list = s.data!;
-                  if (filter == 'Выполненные') {
-                    list =
-                        list.where((t) => t['status'] == 'Завершена').toList();
-                  }
-                  if (filter == 'Невыполненные') {
-                    list =
-                        list.where((t) => t['status'] != 'Завершена').toList();
-                  }
-                  if (query.isNotEmpty) {
-                    list = list
-                        .where((t) => '${t['title']} ${t['place']}'
-                            .toLowerCase()
-                            .contains(query.toLowerCase()))
-                        .toList();
-                  }
-                  if (grouping == 'Без группировки') {
-                    return ListView(
-                        children: list
-                            .map((t) => TaskCard(
-                                task: t,
-                                profile: widget.profile,
-                                onChanged: widget.onChanged))
-                            .toList());
-                  }
-                  final groups = <String, List<Map<String, Object?>>>{};
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  // Shell перестроился (изменение данных или смена вкладки): читаем базу заново.
+  @override
+  void didUpdateWidget(covariant Tasks oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _load();
+  }
+
+  void _load() {
+    _dataFuture = Future.wait([
+      visibleTasks(widget.profile),
+      visibleTasks(widget.profile, trash: true),
+    ]);
+  }
+
+  bool _matches(Map<String, Object?> t) => '${t['title']} ${t['place']}'
+      .toLowerCase()
+      .contains(query.toLowerCase());
+
+  Future<void> _trashAction(String action, int id) async {
+    if (action == 'restore') {
+      await DB.i.update('tasks', id, {'deleted_at': null});
+    } else {
+      final db = await DB.i.database;
+      await db.transaction((txn) async {
+        // Подзадачи не теряются, а становятся обычными задачами.
+        await txn.update('tasks', {'parent_id': null},
+            where: 'parent_id = ?', whereArgs: [id]);
+        await txn.delete('comments', where: 'task_id = ?', whereArgs: [id]);
+        await txn.delete('tasks', where: 'id = ?', whereArgs: [id]);
+      });
+    }
+    if (mounted) widget.onChanged();
+  }
+
+  Widget _header(String text) => Padding(
+        padding: const EdgeInsets.all(8),
+        child: Text(text,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+      );
+
+  Widget _card(Map<String, Object?> t) => TaskCard(
+      task: t, profile: widget.profile, onChanged: widget.onChanged);
+
+  Widget _trashSection(List<Map<String, Object?>> trash) {
+    final shape = RoundedRectangleBorder(
+      side: const BorderSide(color: Colors.black, width: 1.5),
+      borderRadius: BorderRadius.circular(12),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(trash.isEmpty ? 'Корзина' : 'Корзина (${trash.length})'),
+        if (trash.isEmpty)
+          Card(
+            elevation: 0,
+            color: Colors.transparent,
+            shape: shape,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('Пустая',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+          )
+        else
+          ...trash.map((t) => Card(
+                elevation: 0,
+                color: Colors.transparent,
+                shape: shape,
+                child: ListTile(
+                  // Пустое место вместо значка, как на черновике.
+                  leading: const SizedBox(width: 24),
+                  title: Text(t['title'] as String,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                      '${t['status']} · ${t['priority']}\n${dateTimeText(t['due_at'])} · ${t['place']}'),
+                  isThreeLine: true,
+                  trailing: PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert, color: Colors.black),
+                    onSelected: (v) => _trashAction(v, t['id'] as int),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                          value: 'restore', child: Text('Восстановить')),
+                      PopupMenuItem(
+                          value: 'delete', child: Text('Удалить навсегда')),
+                    ],
+                  ),
+                ),
+              )),
+      ],
+    );
+  }
+
+  Widget _dropdown(String value, String hint, List<String> values,
+          ValueChanged<String> onChanged) =>
+      Expanded(
+          child: DropdownButtonFormField<String>(
+              initialValue: value,
+              isExpanded: true,
+              decoration: InputDecoration(hintText: hint),
+              items: values
+                  .map((x) => DropdownMenuItem(
+                      value: x,
+                      child: Text(x, overflow: TextOverflow.ellipsis)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) onChanged(v);
+              }));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+          padding: const EdgeInsets.all(10),
+          child: TextField(
+              decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search), hintText: 'Поиск задач'),
+              onChanged: (v) => setState(() => query = v))),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(children: [
+            _dropdown(filter, 'Фильтр', ['Все', 'Выполненные', 'Невыполненные'],
+                (v) => setState(() => filter = v)),
+            const SizedBox(width: 8),
+            _dropdown(
+                grouping,
+                'Группировка',
+                ['Без группировки', 'По статусу', 'По сроку'],
+                (v) => setState(() => grouping = v)),
+          ])),
+      Expanded(
+          child: FutureBuilder<List<List<Map<String, Object?>>>>(
+              future: _dataFuture,
+              builder: (context, s) {
+                if (!s.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final list = s.data![0].where((t) {
+                  final done = t['status'] == 'Завершена';
+                  if (filter == 'Выполненные' && !done) return false;
+                  if (filter == 'Невыполненные' && done) return false;
+                  return _matches(t);
+                }).toList();
+                final trash = s.data![1].where(_matches).toList();
+
+                final groups = <String, List<Map<String, Object?>>>{};
+                if (grouping != 'Без группировки') {
                   for (final t in list) {
                     final key = grouping == 'По статусу'
                         ? t['status'] as String
@@ -822,27 +969,21 @@ class _TasksState extends State<Tasks> {
                                     : 'Позже';
                     groups.putIfAbsent(key, () => []).add(t);
                   }
-                  return ListView(
-                      padding: const EdgeInsets.all(10),
-                      children: groups.entries
-                          .map((e) => Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                        padding: const EdgeInsets.all(8),
-                                        child: Text(
-                                            '${e.key} (${e.value.length})',
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 17))),
-                                    ...e.value.map((t) => TaskCard(
-                                        task: t,
-                                        profile: widget.profile,
-                                        onChanged: widget.onChanged))
-                                  ]))
-                          .toList());
-                }))
-      ]);
+                }
+
+                return ListView(padding: const EdgeInsets.all(10), children: [
+                  if (grouping == 'Без группировки')
+                    ...list.map(_card)
+                  else
+                    for (final e in groups.entries) ...[
+                      _header('${e.key} (${e.value.length})'),
+                      ...e.value.map(_card),
+                    ],
+                  if (isAndroid) _trashSection(trash),
+                ]);
+              }))
+    ]);
+  }
 }
 
 class TaskCard extends StatelessWidget {
@@ -935,9 +1076,11 @@ class _TaskDetailState extends State<TaskDetail> {
         const SizedBox(height: 12),
         DropdownButtonFormField(
             initialValue: status,
-            decoration: const InputDecoration(labelText: 'Статус'),
+            isExpanded: true,
+            decoration: const InputDecoration(hintText: 'Статус'),
             items: statuses
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .map((s) => DropdownMenuItem(
+                    value: s, child: Text(s, overflow: TextOverflow.ellipsis)))
                 .toList(),
             onChanged: (v) async {
               if (v == null) return;
@@ -1026,9 +1169,14 @@ Future<void> commentEditor(BuildContext context, int taskId,
   final c = TextEditingController();
   await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeWith(
+              items: [c],
+              child: AlertDialog(
               title: const Text('Комментарий'),
-              content: TextField(controller: c, maxLines: 4),
+              content: TextField(
+                  controller: c,
+                  maxLines: 4,
+                  decoration: const InputDecoration(hintText: 'Текст...')),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx),
@@ -1046,8 +1194,7 @@ Future<void> commentEditor(BuildContext context, int taskId,
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
                     child: const Text('Отправить'))
-              ]));
-  c.dispose();
+              ])));
 }
 
 Future<void> transferDialog(
@@ -1062,10 +1209,13 @@ Future<void> transferDialog(
                   title: const Text('Передать задачу'),
                   content: DropdownButtonFormField<int>(
                       initialValue: selected,
+                      isExpanded: true,
                       items: profiles
                           .map((p) => DropdownMenuItem(
                               value: p['id'] as int,
-                              child: Text('${p['name']} — ${p['role']}')))
+                              child: Text(
+                                  '${p['name']} — ${p['role']}',
+                                  overflow: TextOverflow.ellipsis)))
                           .toList(),
                       onChanged: (v) => setD(() => selected = v ?? selected)),
                   actions: [
@@ -1252,19 +1402,22 @@ Future<void> passwordDialog(
   final a = TextEditingController(), b = TextEditingController();
   await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => DisposeWith(
+              items: [a, b],
+              child: AlertDialog(
               title: const Text('Пароль профиля'),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(
                     controller: a,
                     obscureText: true,
                     decoration:
-                        const InputDecoration(labelText: 'Новый пароль')),
+                        const InputDecoration(hintText: 'Новый пароль')),
+                const SizedBox(height: 12),
                 TextField(
                     controller: b,
                     obscureText: true,
                     decoration:
-                        const InputDecoration(labelText: 'Повтор пароля'))
+                        const InputDecoration(hintText: 'Повтор пароля'))
               ]),
               actions: [
                 TextButton(
@@ -1278,9 +1431,7 @@ Future<void> passwordDialog(
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
                     child: const Text('Сохранить'))
-              ]));
-  a.dispose();
-  b.dispose();
+              ])));
 }
 
 Future<void> profileDialog(BuildContext context) async {
@@ -1288,18 +1439,25 @@ Future<void> profileDialog(BuildContext context) async {
   String role = roles[1];
   await showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => DisposeWith(
+              items: [name],
+              child: StatefulBuilder(
           builder: (ctx, setD) => AlertDialog(
                   title: const Text('Новый профиль'),
                   content: Column(mainAxisSize: MainAxisSize.min, children: [
                     TextField(
                         controller: name,
-                        decoration: const InputDecoration(labelText: 'Имя')),
+                        decoration: const InputDecoration(hintText: 'Имя')),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Роль'),
                     DropdownButtonFormField(
                         initialValue: role,
+                        isExpanded: true,
                         items: roles
-                            .map((r) =>
-                                DropdownMenuItem(value: r, child: Text(r)))
+                            .map((r) => DropdownMenuItem(
+                                value: r,
+                                child: Text(r,
+                                    overflow: TextOverflow.ellipsis)))
                             .toList(),
                         onChanged: (v) => setD(() => role = v ?? roles[1]))
                   ]),
@@ -1319,8 +1477,7 @@ Future<void> profileDialog(BuildContext context) async {
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                         child: const Text('Создать'))
-                  ])));
-  name.dispose();
+                  ]))));
 }
 
 Future<void> projectEditor(BuildContext context,
@@ -1338,7 +1495,9 @@ Future<void> projectEditor(BuildContext context,
       : DateTime.parse(project['end_at'] as String);
   await showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => DisposeWith(
+              items: [name, desc],
+              child: StatefulBuilder(
           builder: (ctx, setD) => AlertDialog(
                   title: Text(project == null
                       ? 'Новый проект'
@@ -1348,12 +1507,14 @@ Future<void> projectEditor(BuildContext context,
                     TextField(
                         controller: name,
                         decoration:
-                            const InputDecoration(labelText: 'Название')),
+                            const InputDecoration(hintText: 'Название')),
+                    const SizedBox(height: 12),
                     TextField(
                         controller: desc,
                         maxLines: 3,
                         decoration:
-                            const InputDecoration(labelText: 'Описание')),
+                            const InputDecoration(hintText: 'Описание')),
+                    const SizedBox(height: 8),
                     TextButton(
                         onPressed: () async {
                           final d = await showDatePicker(
@@ -1401,9 +1562,7 @@ Future<void> projectEditor(BuildContext context,
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                         child: const Text('Сохранить'))
-                  ])));
-  name.dispose();
-  desc.dispose();
+                  ]))));
 }
 
 Future<void> taskEditor(BuildContext context,
@@ -1427,7 +1586,9 @@ Future<void> taskEditor(BuildContext context,
       : DateTime.parse(task['due_at'] as String);
   await showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => DisposeWith(
+              items: [title, desc, place],
+              child: StatefulBuilder(
           builder: (ctx, setD) => AlertDialog(
                   title: Text(parentId != null
                       ? 'Новая подзадача'
@@ -1435,65 +1596,79 @@ Future<void> taskEditor(BuildContext context,
                           ? 'Новая задача'
                           : 'Редактировать задачу'),
                   content: SizedBox(
-                      width: 440,
+                      width: double.maxFinite,
                       child: SingleChildScrollView(
                           child:
                               Column(mainAxisSize: MainAxisSize.min, children: [
                         TextField(
                             controller: title,
                             decoration:
-                                const InputDecoration(labelText: 'Название')),
+                                const InputDecoration(hintText: 'Название')),
+                        const SizedBox(height: 12),
                         TextField(
                             controller: desc,
                             maxLines: 3,
                             decoration:
-                                const InputDecoration(labelText: 'Описание')),
+                                const InputDecoration(hintText: 'Описание')),
+                        const SizedBox(height: 12),
+                        _fieldLabel('Проект'),
                         DropdownButtonFormField<int>(
                             initialValue: proj,
-                            decoration:
-                                const InputDecoration(labelText: 'Проект'),
+                            isExpanded: true,
                             items: projects
                                 .map((x) => DropdownMenuItem(
                                     value: x['id'] as int,
-                                    child: Text(x['name'] as String)))
+                                    child: Text(x['name'] as String,
+                                        overflow: TextOverflow.ellipsis)))
                                 .toList(),
                             onChanged: (v) => setD(() => proj = v ?? proj)),
+                        const SizedBox(height: 12),
+                        _fieldLabel('Исполнитель'),
                         DropdownButtonFormField<int>(
                             initialValue: assignee,
-                            decoration:
-                                const InputDecoration(labelText: 'Исполнитель'),
+                            isExpanded: true,
                             items: profiles
                                 .map((x) => DropdownMenuItem(
                                     value: x['id'] as int,
-                                    child: Text('${x['name']} · ${x['role']}')))
+                                    child: Text('${x['name']} · ${x['role']}',
+                                        overflow: TextOverflow.ellipsis)))
                                 .toList(),
                             onChanged: (v) =>
                                 setD(() => assignee = v ?? assignee)),
+                        const SizedBox(height: 12),
                         TextField(
                             controller: place,
                             decoration: const InputDecoration(
-                                labelText: 'Место работ / поле')),
+                                hintText: 'Место работ / поле')),
+                        const SizedBox(height: 12),
+                        _fieldLabel('Приоритет'),
                         DropdownButtonFormField<String>(
                             initialValue: priority,
-                            decoration:
-                                const InputDecoration(labelText: 'Приоритет'),
+                            isExpanded: true,
                             items: priorities
-                                .map((x) =>
-                                    DropdownMenuItem(value: x, child: Text(x)))
+                                .map((x) => DropdownMenuItem(
+                                    value: x,
+                                    child: Text(x,
+                                        overflow: TextOverflow.ellipsis)))
                                 .toList(),
                             onChanged: (v) =>
                                 setD(() => priority = v ?? priority)),
-                        if (task != null)
+                        if (task != null) ...[
+                          const SizedBox(height: 12),
+                          _fieldLabel('Статус'),
                           DropdownButtonFormField<String>(
                               initialValue: status,
-                              decoration:
-                                  const InputDecoration(labelText: 'Статус'),
+                              isExpanded: true,
                               items: statuses
                                   .map((x) => DropdownMenuItem(
-                                      value: x, child: Text(x)))
+                                      value: x,
+                                      child: Text(x,
+                                          overflow: TextOverflow.ellipsis)))
                                   .toList(),
                               onChanged: (v) =>
                                   setD(() => status = v ?? status)),
+                        ],
+                        const SizedBox(height: 8),
                         TextButton.icon(
                             icon: const Icon(Icons.schedule),
                             label: Text(
@@ -1546,8 +1721,5 @@ Future<void> taskEditor(BuildContext context,
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                         child: const Text('Сохранить'))
-                  ])));
-  title.dispose();
-  desc.dispose();
-  place.dispose();
+                  ]))));
 }
