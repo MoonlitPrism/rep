@@ -4,7 +4,8 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>dc7602fd-0f5a-4fa3-96c5-2e6567e85ad4</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>Py_5.py</StartupFile>
+    <StartupFile>
+    </StartupFile>
     <SearchPath>
     </SearchPath>
     <WorkingDirectory>.</WorkingDirectory>

@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
     QDateEdit, QTextEdit
 )
 
-
 class InventoryCardWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -37,7 +36,6 @@ class InventoryCardWindow(QMainWindow):
 
         self.subdivision_edit = QLineEdit("Ферма №2")
         self.subdivision_edit.setPlaceholderText("Введите какую ферму вы выбрали")
-
 
         self.mol_edit = QLineEdit("Кладовщик Семенов Иван Иванович")
 
@@ -225,13 +223,10 @@ class InventoryCardWindow(QMainWindow):
 
         self.status.showMessage("Форма очищена")
 
-
-def main():
-    app = QApplication(sys.argv)
-    window = InventoryCardWindow()
-    window.show()
-    sys.exit(app.exec())
-
+app = QApplication(sys.argv)
+window = InventoryCardWindow()
+window.show()
+sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()

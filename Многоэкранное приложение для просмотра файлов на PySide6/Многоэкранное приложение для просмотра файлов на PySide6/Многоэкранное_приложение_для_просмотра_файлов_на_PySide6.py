@@ -2,9 +2,6 @@ import sys
 import csv
 import os
 
-
-# Необходимо подгрузить PySide6 openpyxl python-docx
-
 from PySide6.QtCore import Qt, QAbstractTableModel
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QPushButton, QLineEdit,
@@ -368,13 +365,10 @@ class FileViewerWindow(QMainWindow):
         self._add_to_recent(path)
         self.statusBar().showMessage(f"Открыт DOCX: {path}")
 
-
-def main():
-    app = QApplication(sys.argv)
-    window = FileViewerWindow()
-    window.show()
-    sys.exit(app.exec())
-
+app = QApplication(sys.argv)
+window = FileViewerWindow()
+window.show()
+sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()

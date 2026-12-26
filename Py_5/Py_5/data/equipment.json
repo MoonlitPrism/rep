@@ -1,0 +1,12 @@
+[
+  {
+    "id": 17,
+    "name": "Ноутбук ASUS",
+    "category": "Компьютеры",
+    "inventory_number": "ПК-2026-017",
+    "location": "Ауд. 305",
+    "status": "В эксплуатации",
+    "responsible": "Иванов И.И.",
+    "price": 85000.0
+  }
+]
