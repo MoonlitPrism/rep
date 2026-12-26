@@ -4,22 +4,70 @@ import QtQuick.Layouts 1.15
 
 Item {
     id: root
-    required property string equipmentName
-    required property string category
-    required property string status
-    required property real price
-    required property int equipmentId
-    signal editRequested()
+
+    property string itemName: ""
+    property string itemCategory: ""
+    property string itemInventory: ""
+    property string itemStatus: ""
+    property int itemCondition: 0
+    property bool itemActive: true
+    property real itemPrice: 0
+    property int itemId: -1
+
+    signal editRequested(int equipmentId)
     signal deleteRequested(int equipmentId)
 
-    implicitHeight: 92
+    implicitHeight: 110
 
-    RowLayout {
+    Rectangle {
         anchors.fill: parent
-        Label { text: root.equipmentName; Layout.fillWidth: true }
-        Label { text: root.status }
-        Label { text: Number(root.price).toLocaleString() + " Р" }
-        Button { text: "Изменить"; onClicked: root.editRequested() }
-        Button { text: "Удалить"; onClicked: root.deleteRequested(root.equipmentId) }
+        color: root.itemActive ? "#ffffff" : "#f2f2f2"
+        border.color: "#d0d0d0"
+        radius: 6
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 12
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                Label {
+                    text: root.itemName
+                    font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Label {
+                    text: root.itemCategory + " • " + root.itemInventory
+                    opacity: 0.75
+                }
+            }
+
+            ColumnLayout {
+                spacing: 2
+                Label { text: root.itemStatus }
+                Label {
+                    text: "Состояние: " + root.itemCondition + "%"
+                    opacity: 0.75
+                }
+            }
+
+            Label {
+                text: Number(root.itemPrice).toLocaleString() + " Р"
+            }
+
+            Button {
+                text: "Изменить"
+                onClicked: root.editRequested(root.itemId)
+            }
+
+            Button {
+                text: "Удалить"
+                onClicked: root.deleteRequested(root.itemId)
+            }
+        }
     }
 }

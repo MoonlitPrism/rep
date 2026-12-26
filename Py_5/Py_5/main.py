@@ -1,9 +1,10 @@
 import sys
 import json
 import logging
+from pathlib import Path
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtCore import QObject, Signal, Slot, Property, Qt
+from PySide6.QtCore import QObject, Signal, Slot, Property, Qt, QSortFilterProxyModel
 
 from backend.equipment_model import EquipmentModel
 from backend.equipment_repository import JsonEquipmentRepository
@@ -74,10 +75,22 @@ class Backend(QObject):
         else:
             self.saved.emit("Изменения сохранены")
 
+    @Slot(int)
+    def deleteEquipment(self, equipment_id: int):
+        try:
+            self._service.delete(equipment_id)
+        except ValidationError as e:
+            self.errorOccurred.emit(e.message)
+        except StorageError as e:
+            self.errorOccurred.emit(str(e))
+        else:
+            self.saved.emit("Оборудование удалено")
+
 
 if __name__ == "__main__":
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
+    base = Path(__file__).resolve().parent
 
     equipment_model = EquipmentModel()
     filter_model = EquipmentFilterModel()
@@ -86,7 +99,7 @@ if __name__ == "__main__":
     filter_model.setSortRole(EquipmentModel.PriceRole)
     filter_model.sort(0, Qt.AscendingOrder)
 
-    repo = JsonEquipmentRepository("data/equipment.json")
+    repo = JsonEquipmentRepository(base / "data" / "equipment.json")
     service = EquipmentService(equipment_model, repo)
     backend = Backend(service)
 
@@ -95,6 +108,8 @@ if __name__ == "__main__":
         items = repo.load()
         for item in items:
             equipment_model.add(item)
+        filter_model.beginFilterChange()
+        filter_model.endFilterChange(QSortFilterProxyModel.Direction.Rows)
     except json.JSONDecodeError:
         logger.exception("Некорректный JSON")
         backend._set_error("Файл данных повреждён. Приложение не может загрузить каталог.")
@@ -104,9 +119,19 @@ if __name__ == "__main__":
         backend._set_loading(False)
 
     engine.rootContext().setContextProperty("equipmentModel", filter_model)
+    engine.rootContext().setContextProperty("RoleId", EquipmentModel.IdRole)
+    engine.rootContext().setContextProperty("RoleName", EquipmentModel.NameRole)
+    engine.rootContext().setContextProperty("RoleCategory", EquipmentModel.CategoryRole)
+    engine.rootContext().setContextProperty("RoleStatus", EquipmentModel.StatusRole)
+    engine.rootContext().setContextProperty("RoleLocation", EquipmentModel.LocationRole)
+    engine.rootContext().setContextProperty("RoleResponsible", EquipmentModel.ResponsibleRole)
+    engine.rootContext().setContextProperty("RoleHours", EquipmentModel.HoursRole)
+    engine.rootContext().setContextProperty("RoleActive", EquipmentModel.ActiveRole)
+    engine.rootContext().setContextProperty("RoleCondition", EquipmentModel.ConditionRole)
+    engine.rootContext().setContextProperty("RolePrice", EquipmentModel.PriceRole)
     engine.rootContext().setContextProperty("backend", backend)
     
-    engine.load("qml/main.qml")
+    engine.load(str(base / "qml" / "main.qml"))
     if not engine.rootObjects():
         sys.exit(-1)
     sys.exit(app.exec())

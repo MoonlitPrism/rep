@@ -10,14 +10,17 @@ def equipment_from_dict(data: dict) -> Equipment:
         name=str(data["name"]),
         category=str(data["category"]),
         inventory_number=str(data["inventory_number"]),
-        location=str(data["location"]),
+        year=int(data.get("year", 0)),
         status=str(data["status"]),
+        location=str(data["location"]),
         responsible=str(data["responsible"]),
-        price=float(data["price"]),
+        hours=int(data.get("hours", 0)),
+        active=bool(data.get("active", False)),
+        condition=int(data.get("condition", 0)),
+        price=float(data.get("price", 0.0)),
     )
 
 class EquipmentRepository:
-
     def __init__(self, filepath: str):
         self.filepath = filepath
 
@@ -28,7 +31,6 @@ class EquipmentRepository:
         raise NotImplementedError
 
 class JsonEquipmentRepository(EquipmentRepository):
-
     def __init__(self, path: str | Path):
         self._path = Path(path)
 
@@ -37,21 +39,10 @@ class JsonEquipmentRepository(EquipmentRepository):
             return []
         with self._path.open("r", encoding="utf-8") as file:
             raw_items = json.load(file)
-
-        return [
-            equipment_from_dict(data)
-            for data in raw_items
-        ]
+        return [equipment_from_dict(data) for data in raw_items]
 
     def save(self, items: list[Equipment]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        
         data = [asdict(item) for item in items]
-        
         with self._path.open("w", encoding="utf-8") as file:
-            json.dump(
-                data,
-                file,
-                ensure_ascii=False,
-                indent=2
-            )
+            json.dump(data, file, ensure_ascii=False, indent=2)

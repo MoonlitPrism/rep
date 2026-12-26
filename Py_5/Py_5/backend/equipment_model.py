@@ -10,6 +10,10 @@ class EquipmentModel(QAbstractListModel):
     StatusRole = Qt.UserRole + 6
     ResponsibleRole = Qt.UserRole + 7
     PriceRole = Qt.UserRole + 8
+    YearRole = Qt.UserRole + 9
+    HoursRole = Qt.UserRole + 10
+    ActiveRole = Qt.UserRole + 11
+    ConditionRole = Qt.UserRole + 12
 
     def __init__(self, items=None, parent=None):
         super().__init__(parent)
@@ -24,8 +28,15 @@ class EquipmentModel(QAbstractListModel):
             self.LocationRole: b"location",
             self.StatusRole: b"status",
             self.ResponsibleRole: b"responsible",
-            self.PriceRole: b"price"
+            self.PriceRole: b"price",
+            self.YearRole: b"year",
+            self.HoursRole: b"hours",
+            self.ActiveRole: b"active",
+            self.ConditionRole: b"condition"
         }
+
+    def items(self):
+        return list(self._items)
 
     def rowCount(self, parent=QModelIndex()):
         if parent.isValid():
@@ -35,14 +46,12 @@ class EquipmentModel(QAbstractListModel):
     def data(self, index, role=Qt.DisplayRole):
         if not index.isValid():
             return None
-        
-        item = self._items[row]
 
         if not index.isValid() or not (0 <= index.row() < len(self._items)):
             return None
-        
+
         item = self._items[index.row()]
-        
+
         if role == self.IdRole:
             return item.id
         elif role == self.NameRole:
@@ -59,17 +68,20 @@ class EquipmentModel(QAbstractListModel):
             return item.responsible
         elif role == self.PriceRole:
             return item.price
+        elif role == self.YearRole:
+            return item.year
+        elif role == self.HoursRole:
+            return item.hours
+        elif role == self.ActiveRole:
+            return item.active
+        elif role == self.ConditionRole:
+            return item.condition
 
         return None
 
     def add(self, item: Equipment):
         row = len(self._items)
-        
-        self.beginInsertRows(
-            QModelIndex(),
-            row,
-            row
-            )
+        self.beginInsertRows(QModelIndex(), row, row)
         self._items.append(item)
         self.endInsertRows()
 
@@ -77,7 +89,6 @@ class EquipmentModel(QAbstractListModel):
         row = self.index_of_id(equipment_id)
         if row < 0:
             return False
-        
         self.beginRemoveRows(QModelIndex(), row, row)
         del self._items[row]
         self.endRemoveRows()
@@ -93,21 +104,9 @@ class EquipmentModel(QAbstractListModel):
         row = self.index_of_id(updated.id)
         if row < 0:
             return False
-
         self._items[row] = updated
         model_index = self.index(row, 0)
-
-        self.dataChanged.emit(
-            model_index, 
-            model_index, 
-            [
-                self.StatusRole,
-                self.LocationRole,
-                self.ResponsibleRole,
-                self.NameRole,
-                self.PriceRole
-            ]
-        )
+        self.dataChanged.emit(model_index, model_index, [])
         return True
 
     def get_by_id(self, item_id: int) -> Equipment | None:

@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{363518c0-9a26-4046-9714-91ed47c2042f}</ProjectGuid>
+    <ProjectHome />
+    <StartupFile>main.py</StartupFile>
+    <SearchPath />
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <ProjectTypeGuids>{888888a0-9f3d-457c-b088-3a5042f75d52}</ProjectTypeGuids>
+    <LaunchProvider>Standard Python launcher</LaunchProvider>
+    <InterpreterId />
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'" />
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'" />
+  <PropertyGroup>
+    <VisualStudioVersion Condition=" '$(VisualStudioVersion)' == '' ">10.0</VisualStudioVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="backend\equipment.py" />
+    <Compile Include="backend\equipment_filter_model.py" />
+    <Compile Include="backend\equipment_model.py" />
+    <Compile Include="backend\equipment_repository.py" />
+    <Compile Include="backend\equipment_service.py" />
+    <Compile Include="main.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="data\equipment.json" />
+    <Content Include="qml\components\EmptyState.qml" />
+    <Content Include="qml\components\EquipmentCard.qml" />
+    <Content Include="qml\components\ErrorState.qml" />
+    <Content Include="qml\components\LoadingState.qml" />
+    <Content Include="qml\components\SearchBar.qml" />
+    <Content Include="qml\main.qml" />
+    <Content Include="qml\pages\EquipmentForm.qml" />
+    <Content Include="qml\pages\EquipmentPage.qml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="backend" />
+    <Folder Include="data" />
+    <Folder Include="qml" />
+    <Folder Include="qml\components" />
+    <Folder Include="qml\pages" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+</Project>

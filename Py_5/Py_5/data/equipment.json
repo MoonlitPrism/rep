@@ -1,12 +1,30 @@
 [
   {
-    "id": 17,
-    "name": "Ноутбук ASUS",
-    "category": "Компьютеры",
-    "inventory_number": "ПК-2026-017",
-    "location": "Ауд. 305",
-    "status": "В эксплуатации",
+    "id": 1,
+    "name": "Кировец К-744Р4",
+    "category": "Трактор",
+    "inventory_number": "TR-001",
+    "year": 2022,
+    "status": "Исправна",
+    "location": "Машинный двор",
     "responsible": "Иванов И.И.",
-    "price": 85000.0
+    "hours": 840,
+    "active": true,
+    "condition": 86,
+    "price": 12500000.0
+  },
+  {
+    "id": 2,
+    "name": "CLAAS LEXION 770",
+    "category": "Комбайн",
+    "inventory_number": "CM-014",
+    "year": 2019,
+    "status": "Требует обслуживания",
+    "location": "Поле № 3",
+    "responsible": "Петров А.С.",
+    "hours": 2150,
+    "active": true,
+    "condition": 64,
+    "price": 28750000.0
   }
 ]

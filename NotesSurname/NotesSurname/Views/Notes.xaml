@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="NotesSurname.Views.Notes"
+             Title="Note">
+
+    <VerticalStackLayout Spacing="15" Padding="20">
+
+        <Label Text="Напишите какой-то текст"
+               HorizontalOptions="Center"
+               FontSize="14" />
+
+        <Editor x:Name="NoteEditor"
+                Placeholder="Введите текст"
+                HeightRequest="120"
+                Text="{Binding Text}" />
+
+        <HorizontalStackLayout Spacing="15">
+            <Button x:Name="SaveBtn"
+                    Text="Save"
+                    Clicked="OnSaveClicked" />
+            <Button x:Name="DeleteBtn"
+                    Text="Delete"
+                    Clicked="OnDeleteClicked" />
+        </HorizontalStackLayout>
+
+        <Label x:Name="OutputLabel"
+               HorizontalTextAlignment="Center"
+               HorizontalOptions="Center" />
+
+    </VerticalStackLayout>
+</ContentPage>

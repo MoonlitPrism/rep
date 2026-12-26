@@ -5,9 +5,9 @@ import "pages"
 ApplicationWindow {
     id: window
     visible: true
-    width: 800
-    height: 600 
-    title: "Equipment Manager"
+    width: 900
+    height: 650
+    title: "Учёт сельскохозяйственной техники"
 
     EquipmentPage {
         anchors.fill: parent
